@@ -9,7 +9,7 @@ app=dist/Clackski.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/clackski "$app/Contents/MacOS/clackski"
-cp assets/sounds/LICENSE-kbsim.md assets/icon.icns "$app/Contents/Resources/"
+cp assets/sounds/LICENSE-kbsim.md assets/sounds/LICENSE-mechvibes.txt assets/icon.icns "$app/Contents/Resources/"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 
 cat > "$app/Contents/Info.plist" <<PLIST

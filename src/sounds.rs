@@ -38,13 +38,23 @@ const NAMES: &[(&str, &str, Feel)] = &[
     ("mxblack", "Cherry MX Black", Feel::Linear),
     ("redink", "Gateron Red Ink", Feel::Linear),
     ("turquoise", "Turquoise Tealios", Feel::Linear),
+    ("mxblack-abs", "Cherry MX Black ABS", Feel::Linear),
+    ("mxblack-pbt", "Cherry MX Black PBT", Feel::Linear),
+    ("mxred", "Cherry MX Red", Feel::Linear),
     ("holypanda", "Holy Panda", Feel::Tactile),
     ("mxbrown", "Cherry MX Brown", Feel::Tactile),
     ("topre", "Topre", Feel::Tactile),
+    ("toprepurple", "Topre Purple Hybrid", Feel::Tactile),
+    ("mxbrown-abs", "Cherry MX Brown ABS", Feel::Tactile),
+    ("mxbrown-pbt", "Cherry MX Brown PBT", Feel::Tactile),
+    ("oreo", "Everglide Oreo", Feel::Tactile),
+    ("crystalpurple", "Everglide Crystal Purple", Feel::Tactile),
     ("bluealps", "SKCM Blue Alps", Feel::Clicky),
     ("boxnavy", "Kailh Box Navy", Feel::Clicky),
     ("buckling", "Buckling Spring", Feel::Clicky),
     ("mxblue", "Cherry MX Blue", Feel::Clicky),
+    ("mxblue-abs", "Cherry MX Blue ABS", Feel::Clicky),
+    ("mxblue-pbt", "Cherry MX Blue PBT", Feel::Clicky),
 ];
 
 #[derive(Clone, Debug)]

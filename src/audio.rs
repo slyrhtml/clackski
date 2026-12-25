@@ -24,11 +24,15 @@ pub struct Voice {
     pub gain_right: f32,
     /// Playback speed; 1.0 is as recorded.
     pub pitch: f32,
+    /// One-pole filter: corner frequency and mix, as in `Tone::filter`.
+    pub filter: (f32, f32),
 }
 
 struct Playing {
     voice: Voice,
     position: f64,
+    /// The filter's running low-passed value.
+    low: f32,
 }
 
 #[derive(Default)]
@@ -44,6 +48,7 @@ impl Mixer {
         self.playing.push(Playing {
             voice,
             position: 0.0,
+            low: 0.0,
         });
     }
 
@@ -58,7 +63,13 @@ impl Mixer {
             }
             let t = p.position.fract() as f32;
             let next = data.get(i + 1).copied().unwrap_or(0.0);
-            let value = data[i] + (next - data[i]) * t;
+            let mut value = data[i] + (next - data[i]) * t;
+            let (corner, mix) = p.voice.filter;
+            if mix != 0.0 {
+                let step = 1.0 - (-std::f32::consts::TAU * corner / out_rate as f32).exp();
+                p.low += step * (value - p.low);
+                value += mix * (p.low - value);
+            }
             left += value * p.voice.gain_left;
             right += value * p.voice.gain_right;
             p.position += p.voice.sample.rate as f64 / out_rate as f64 * p.voice.pitch as f64;
@@ -223,6 +234,7 @@ mod tests {
                 gain_left: 1.0,
                 gain_right: 0.5,
                 pitch: 1.0,
+                filter: (0.0, 0.0),
             });
         }
         assert_eq!(mixer.next(48_000), (0.5, 0.25));

@@ -1,7 +1,7 @@
 //! What the palette lists: its pages, rows and adjustable settings.
 
 use crate::{
-    config::Settings,
+    config::{Settings, Tone},
     sounds::{Feel, SwitchInfo},
     widgets::Icon,
 };
@@ -97,9 +97,11 @@ pub enum Action {
     Go(Page),
     Toggle(Flag),
     Slide(Level),
+    Tone(Tone),
     Login,
     Preview,
     OpenFolder,
+    Credits,
     Reset,
     Quit,
 }
@@ -168,6 +170,13 @@ fn sound_items() -> Vec<Item> {
     ]
 }
 
+fn tone_items() -> Vec<Item> {
+    Tone::ALL
+        .into_iter()
+        .map(|t| item(Icon::Wave, t.label(), Action::Tone(t)))
+        .collect()
+}
+
 fn key_items() -> Vec<Item> {
     vec![
         item(
@@ -203,6 +212,7 @@ fn app_items() -> Vec<Item> {
         item(Icon::Power, "Open at login", Action::Login),
         item(Icon::Folder, "Open settings folder", Action::OpenFolder),
         item(Icon::Reset, "Reset to defaults", Action::Reset),
+        item(Icon::Folder, "Sound credits", Action::Credits),
         item(Icon::Power, "Quit Clackski", Action::Quit),
     ]
 }
@@ -221,6 +231,7 @@ pub fn sections(
     if !query.is_empty() {
         let mut all = switch_sections(switches);
         let mut commands = vec![enabled(), preview()];
+        commands.extend(tone_items());
         commands.extend(sound_items());
         commands.extend(key_items());
         commands.extend(app_items());
@@ -272,7 +283,10 @@ pub fn sections(
             out
         }
         Page::Switches => switch_sections(switches),
-        Page::Sound => vec![section(Some("Sound"), sound_items())],
+        Page::Sound => vec![
+            section(Some("Tone"), tone_items()),
+            section(Some("Sound"), sound_items()),
+        ],
         Page::Keys => vec![section(Some("Keys"), key_items())],
         Page::App => vec![section(Some("App"), app_items())],
     }
@@ -297,6 +311,7 @@ mod tests {
         assert!(labels(Page::Home, "login").contains(&"Open at login".into()));
         assert!(labels(Page::Keys, "clicky").contains(&"Cherry MX Blue".into()));
         assert!(labels(Page::Home, "zzzz").is_empty());
+        assert!(labels(Page::Home, "creamy").contains(&"Creamy".into()));
     }
 
     #[test]

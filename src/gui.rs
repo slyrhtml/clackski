@@ -22,6 +22,7 @@ const FOOTER: f32 = 62.0;
 const ROW: f32 = 44.0;
 /// How strongly whatever is behind the window is blurred.
 const BLUR_RADIUS: i64 = 50;
+const CREDITS_URL: &str = "https://github.com/slyrhtml/clackski#credits";
 
 pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -275,6 +276,11 @@ impl App {
                 *value = !*value;
             }
             Action::Slide(_) => {}
+            Action::Tone(tone) => {
+                s.tone = *tone;
+                out.preview = true;
+            }
+            Action::Credits => open_with_system(CREDITS_URL),
             Action::Login => {
                 if let Err(e) = login::set_enabled(!self.login) {
                     eprintln!("clackski: {e}");
@@ -501,6 +507,7 @@ impl App {
                         .iter()
                         .find(|i| i.id == s.switch)
                         .map_or(s.switch.clone(), |i| i.name.clone()),
+                    Page::Sound => format!("{}  ›", s.tone.label()),
                     _ => "›".into(),
                 };
                 widgets::badge(&painter, right, y, &text, white(150));
@@ -532,7 +539,12 @@ impl App {
             Action::Permission => {
                 widgets::badge(&painter, right, y, "Required", ACCENT);
             }
-            Action::OpenFolder | Action::Reset | Action::Quit => {}
+            Action::Tone(tone) => {
+                if s.tone == *tone {
+                    widgets::badge(&painter, right, y, "Active", ACCENT);
+                }
+            }
+            Action::OpenFolder | Action::Credits | Action::Reset | Action::Quit => {}
         }
 
         if response.clicked() {

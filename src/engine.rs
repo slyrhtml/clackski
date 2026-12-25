@@ -167,12 +167,15 @@ impl Engine {
             gain *= settings.release_volume;
         }
         gain *= 1.0 + self.jitter() * settings.volume_variation;
+        let (tone_pitch, tone_gain) = settings.tone.pitch_and_gain();
+        gain *= tone_gain;
         let pan = (x * 2.0 - 1.0) * settings.stereo_width;
         self.audio.play(Voice {
             sample,
             gain_left: gain * (1.0 - pan).min(1.0),
             gain_right: gain * (1.0 + pan).min(1.0),
-            pitch: settings.pitch * (1.0 + self.jitter() * settings.pitch_variation),
+            pitch: settings.pitch * tone_pitch * (1.0 + self.jitter() * settings.pitch_variation),
+            filter: settings.tone.filter(),
         });
     }
 

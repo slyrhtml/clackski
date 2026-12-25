@@ -38,6 +38,7 @@ changes within a second.
     clackski preview topre
     clackski set switch mxblue
     clackski set volume 0.4
+    clackski set tone creamy      # natural, creamy, thocky or clacky
     clackski get                  # every setting and its current value
     clackski run                  # no window; uses the terminal's permission
 
@@ -63,5 +64,11 @@ fields from it, so those are silent.
 
 ## Credits
 
-Switch recordings are from [kbsim](https://github.com/tplai/kbsim) by Thomas Lai,
-MIT licensed (see `assets/sounds/LICENSE-kbsim.md`).
+- Switch recordings from [kbsim](https://github.com/tplai/kbsim) by Thomas Lai,
+  MIT licensed (`assets/sounds/LICENSE-kbsim.md`).
+- Keyboard sounds from [Mechvibes](https://mechvibes.com) by Hai Nguyen,
+  licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  (`assets/sounds/LICENSE-mechvibes.txt`). Modified: cut into one file per key,
+  mixed to mono and faded at the end. These are the `mxblack-abs`,
+  `mxblack-pbt`, `mxblue-abs`, `mxblue-pbt`, `mxbrown-abs`, `mxbrown-pbt`,
+  `mxred`, `crystalpurple`, `oreo` and `toprepurple` folders.

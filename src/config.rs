@@ -3,11 +3,57 @@
 use serde::{Deserialize, Serialize};
 use std::{fs, io, path::PathBuf};
 
+/// A character laid over whichever switch is selected.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tone {
+    #[default]
+    Natural,
+    Creamy,
+    Thocky,
+    Clacky,
+}
+
+impl Tone {
+    pub const ALL: [Tone; 4] = [Tone::Natural, Tone::Creamy, Tone::Thocky, Tone::Clacky];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Tone::Natural => "Natural",
+            Tone::Creamy => "Creamy",
+            Tone::Thocky => "Thocky",
+            Tone::Clacky => "Clacky",
+        }
+    }
+
+    /// Filter corner in Hz, and how far to move toward the filtered sound.
+    /// Positive softens the highs; negative brings them forward.
+    pub fn filter(self) -> (f32, f32) {
+        match self {
+            Tone::Natural => (0.0, 0.0),
+            Tone::Creamy => (3800.0, 0.85),
+            Tone::Thocky => (1500.0, 0.9),
+            Tone::Clacky => (2500.0, -0.7),
+        }
+    }
+
+    /// Pitch and gain that go with the filter.
+    pub fn pitch_and_gain(self) -> (f32, f32) {
+        match self {
+            Tone::Natural => (1.0, 1.0),
+            Tone::Creamy => (0.95, 1.15),
+            Tone::Thocky => (0.84, 1.5),
+            Tone::Clacky => (1.07, 0.9),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     pub enabled: bool,
     pub switch: String,
+    pub tone: Tone,
     /// Master volume, 0..=1.
     pub volume: f32,
     pub release_sounds: bool,
@@ -37,6 +83,7 @@ impl Default for Settings {
         Self {
             enabled: true,
             switch: "cream".into(),
+            tone: Tone::Natural,
             volume: 0.6,
             release_sounds: true,
             release_volume: 0.7,
@@ -176,6 +223,8 @@ mod tests {
         assert_eq!(s.with("volume", "9").unwrap().volume, 1.0);
         assert!(!s.with("release_sounds", "off").unwrap().release_sounds);
         assert_eq!(s.with("switch", "topre").unwrap().switch, "topre");
+        assert_eq!(s.with("tone", "creamy").unwrap().tone, Tone::Creamy);
+        assert!(s.with("tone", "soggy").is_err());
         assert!(s.with("nope", "1").is_err());
         assert!(s.with("volume", "loud").is_err());
     }
