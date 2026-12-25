@@ -81,7 +81,7 @@ pub fn glass_background(painter: &Painter, rect: Rect, grain: &TextureHandle) {
     painter.rect_filled(
         rect,
         radius,
-        Color32::from_rgba_unmultiplied(92, 92, 96, 105),
+        Color32::from_rgba_unmultiplied(48, 48, 54, 115),
     );
     let tiles = rect.size() / 64.0;
     let uv = Rect::from_min_size(Pos2::ZERO, tiles);

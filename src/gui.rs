@@ -20,6 +20,8 @@ const SIZE: [f32; 2] = [640.0, 656.0];
 const HEADER: f32 = 62.0;
 const FOOTER: f32 = 62.0;
 const ROW: f32 = 44.0;
+/// How strongly whatever is behind the window is blurred.
+const BLUR_RADIUS: i64 = 50;
 
 pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -42,7 +44,7 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
         options,
         Box::new(move |cc| {
             widgets::install(&cc.egui_ctx);
-            if let Err(e) = glass::install(cc, f64::from(widgets::RADIUS)) {
+            if let Err(e) = glass::install(cc, BLUR_RADIUS) {
                 eprintln!("clackski: no background blur: {e}");
             }
             let ctx = cc.egui_ctx.clone();
@@ -310,7 +312,7 @@ impl App {
                 .hint_text(
                     egui::RichText::new("Type a command or search")
                         .font(regular(16.0))
-                        .color(white(170)),
+                        .color(white(205)),
                 )
                 .font(regular(16.0))
                 .text_color(TEXT)
