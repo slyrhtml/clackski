@@ -56,6 +56,8 @@ pub fn install(ctx: &egui::Context) {
     ctx.all_styles_mut(|style| {
         style.spacing.item_spacing = vec2(0.0, 0.0);
         style.visuals.selection.bg_fill = white(60);
+        // Used for the search placeholder.
+        style.visuals.weak_text_color = Some(white(150));
         style.visuals.text_cursor.stroke = Stroke::new(1.5, TEXT);
         style.interaction.selectable_labels = false;
     });

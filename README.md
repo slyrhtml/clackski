@@ -26,8 +26,8 @@ The icon is made from `assets/logopng.png` by `swift scripts/make-icon.swift`.
 
 ## Settings
 
-The window (menu bar icon > Open Clackski) works like a command palette: type to
-search, use ↑ ↓ and Return, ← → to adjust sliders, Tab to preview, Esc to go back
+The window (menu bar icon > Open Clackski) works like a command palette: click the
+magnifier or press ⌘ / to search, use ↑ ↓ and Return, ← → to adjust sliders, Tab to preview, Esc to go back
 or close. Drag the top or bottom strip to move it.
 
 Use the window, the command line, or edit

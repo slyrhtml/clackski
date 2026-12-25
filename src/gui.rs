@@ -69,6 +69,7 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
                 login: login::is_enabled(),
                 page: Page::Home,
                 query: String::new(),
+                searching: false,
                 selected: 0,
                 scroll_to_selected: false,
             }))
@@ -86,6 +87,8 @@ struct App {
     page: Page,
     /// The search box. Never saved.
     query: String,
+    /// Whether the search box is open; otherwise it is just a button.
+    searching: bool,
     /// Index of the highlighted row, counting across sections.
     selected: usize,
     scroll_to_selected: bool,
@@ -176,9 +179,14 @@ impl eframe::App for App {
 impl App {
     fn open(&mut self, page: Page) {
         self.page = page;
+        self.close_search();
+        self.scroll_to_selected = true;
+    }
+
+    fn close_search(&mut self) {
+        self.searching = false;
         self.query.clear();
         self.selected = 0;
-        self.scroll_to_selected = true;
     }
 
     /// Keyboard navigation. Keys used here never reach the search box.
@@ -228,13 +236,12 @@ impl App {
             out.preview = true;
         }
         if pressed(Modifiers::COMMAND, Key::Slash) {
-            out.go = Some(Page::Switches);
+            self.searching = true;
         }
         let close = pressed(Modifiers::COMMAND, Key::W);
         if plain(Key::Escape) {
-            if !self.query.is_empty() {
-                self.query.clear();
-                self.selected = 0;
+            if self.searching {
+                self.close_search();
             } else if self.page != Page::Home {
                 out.go = Some(Page::Home);
             } else {
@@ -285,17 +292,47 @@ impl App {
         }
     }
 
+    /// The search button, which opens into a field when clicked.
     fn header(&mut self, ui: &mut Ui, rect: Rect) {
         drag_window(ui, rect, "header");
         let y = rect.center().y;
-        widgets::icon(
-            ui.painter(),
-            pos2(rect.left() + 28.0, y),
-            Icon::Search,
-            muted(),
-        );
 
-        let mut left = rect.left() + 48.0;
+        let button = Rect::from_center_size(pos2(rect.left() + 28.0, y), vec2(32.0, 32.0));
+        let response = ui
+            .interact(button, ui.id().with("search-button"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(if self.searching {
+                "Close search"
+            } else {
+                "Search (⌘ /)"
+            });
+        response.widget_info(|| {
+            WidgetInfo::selected(WidgetType::Button, true, self.searching, "Search")
+        });
+        if response.clicked() {
+            if self.searching {
+                self.close_search();
+            } else {
+                self.searching = true;
+            }
+        }
+        let fill = if response.hovered() {
+            30
+        } else if self.searching {
+            0
+        } else {
+            16
+        };
+        ui.painter()
+            .rect_filled(button, CornerRadius::same(9), white(fill));
+        let color = if response.hovered() { TEXT } else { muted() };
+        widgets::icon(ui.painter(), button.center(), Icon::Search, color);
+
+        // How far the field has opened, from 0 to 1.
+        let open =
+            ui.ctx()
+                .animate_bool_with_time(ui.id().with("search-open"), self.searching, 0.15);
+        let mut left = button.right() + 8.0;
         // Breadcrumb for sub-pages.
         if self.page != Page::Home && self.query.is_empty() {
             let text = ui
@@ -310,16 +347,17 @@ impl App {
             left = tag.right() + 8.0;
         }
 
-        let field = Rect::from_min_max(pos2(left, y - 12.0), pos2(rect.right() - 90.0, y + 12.0));
+        widgets::badge(ui.painter(), rect.right() - 16.0, y, "⌘ /", muted());
+        if !self.searching {
+            return;
+        }
+        let right = egui::lerp(left + 24.0..=rect.right() - 90.0, open);
+        let field = Rect::from_min_max(pos2(left, y - 12.0), pos2(right, y + 12.0));
         let response = ui.put(
             field,
             egui::TextEdit::singleline(&mut self.query)
                 .id_salt("search")
-                .hint_text(
-                    egui::RichText::new("Type a command or search")
-                        .font(regular(16.0))
-                        .color(white(205)),
-                )
+                .hint_text(egui::RichText::new("Type a command or search").font(regular(16.0)))
                 .font(regular(16.0))
                 .text_color(TEXT)
                 .frame(egui::Frame::NONE)
@@ -330,7 +368,6 @@ impl App {
             self.selected = 0;
             self.scroll_to_selected = true;
         }
-        widgets::badge(ui.painter(), rect.right() - 16.0, y, "⌘ /", muted());
     }
 
     fn list(&mut self, ui: &mut Ui, sections: &[Section], s: &mut Settings, out: &mut Outcome) {
