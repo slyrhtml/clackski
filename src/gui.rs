@@ -22,7 +22,6 @@ const FOOTER: f32 = 62.0;
 const ROW: f32 = 44.0;
 /// How strongly whatever is behind the window is blurred.
 const BLUR_RADIUS: i64 = 50;
-const CREDITS_URL: &str = "https://github.com/slyrhtml/clackski#credits";
 
 pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -280,7 +279,7 @@ impl App {
                 s.tone = *tone;
                 out.preview = true;
             }
-            Action::Credits => open_with_system(CREDITS_URL),
+            Action::Credits => open_credits(),
             Action::Login => {
                 if let Err(e) = login::set_enabled(!self.login) {
                     eprintln!("clackski: {e}");
@@ -634,6 +633,18 @@ fn drag_window(ui: &Ui, rect: Rect, id: &str) {
         .drag_started()
     {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+}
+
+/// Shows the credits file that ships inside the app bundle.
+fn open_credits() {
+    let bundled = std::env::current_exe()
+        .ok()
+        .and_then(|exe| Some(exe.parent()?.parent()?.join("Resources/CREDITS.txt")))
+        .filter(|path| path.exists());
+    match bundled {
+        Some(path) => open_with_system(&path.to_string_lossy()),
+        None => eprintln!("clackski: see assets/sounds/CREDITS.txt for sound credits"),
     }
 }
 
