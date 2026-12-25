@@ -5,6 +5,9 @@
 <p align="center">
 <img alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1f2937?style=flat-square&logo=apple&logoColor=white">
 <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-arm64-1f2937?style=flat-square">
+<a href="https://github.com/slyrhtml/clackski/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/slyrhtml/clackski?style=flat-square&color=2bb5a0&label=release"></a>
+<a href="LICENSE"><img alt="MIT licensed" src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square"></a>
+<img alt="Signed and notarized" src="https://img.shields.io/badge/macOS-signed%20%26%20notarized-1f2937?style=flat-square">
 <img alt="Written in Rust" src="https://img.shields.io/badge/built%20with-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
 <img alt="Works offline" src="https://img.shields.io/badge/network-none-2bb5a0?style=flat-square">
 </p>
@@ -12,7 +15,7 @@
 <p align="center">
 <a href="#install"><b>Download Clackski</b></a>
 &nbsp;&middot;&nbsp;
-<a href="#new-in-10">What's new</a>
+<a href="#new-in-010">What's new</a>
 &nbsp;&middot;&nbsp;
 <a href="#see-it">See it</a>
 &nbsp;&middot;&nbsp;
@@ -21,16 +24,19 @@
 <a href="#privacy">Privacy</a>
 &nbsp;&middot;&nbsp;
 <a href="#build-from-source">Build from source</a>
+&nbsp;&middot;&nbsp;
+<a href="#contributing">Contributing</a>
 </p>
 
 Clackski plays a real mechanical switch for every key you press, in any app.
 Pick a switch, shape its tone, and keep typing on the keyboard you already have.
+It is free and open source.
 
 ## Install
 
 | Computer | Installer |
 | --- | --- |
-| Mac with Apple silicon, macOS 11 or later | [Latest release](https://github.com/slyrhtml/clackski/releases/latest) (`Clackski.dmg`) |
+| Mac with Apple silicon, macOS 11 or later | [Clackski.dmg](https://github.com/slyrhtml/clackski/releases/download/v0.1.0/Clackski.dmg) (0.1.0) |
 
 1. Open `Clackski.dmg` and drag **Clackski** into **Applications**.
 2. Open it. macOS asks for **Input Monitoring**, which Clackski needs to know
@@ -38,10 +44,14 @@ Pick a switch, shape its tone, and keep typing on the keyboard you already have.
 3. Turn Clackski on under **System Settings → Privacy & Security → Input
    Monitoring**, then quit it and open it again.
 
-## New in 1.0
+The app is signed by DigitxlLink LLC and notarized by Apple. You can check your
+download against `SHA256SUMS` on the [release page](https://github.com/slyrhtml/clackski/releases/latest)
+with `shasum -a 256 ~/Downloads/Clackski.dmg`.
+
+## New in 0.1.0
 
 <p align="center">
-<img src="docs/media/release-1.0.png" alt="Clackski 1.0, the first release. 23 switches, 4 tones, a frosted-glass panel, signed and notarized." width="100%">
+<img src="docs/media/release-0.1.png" alt="Clackski 0.1.0, the first release. 23 switches, 4 tones, a frosted-glass panel, signed and notarized." width="100%">
 </p>
 
 - **23 real switches**, linear, tactile and clicky, with press and release sounds.
@@ -214,6 +224,18 @@ have one, so the Input Monitoring permission survives rebuilds.
 | `assets/` | Sound packs and logo |
 | `scripts/` | Build, installer, icon, banner and sound import scripts |
 | `docs/media/` | Images in this README |
+
+## Contributing
+
+Bug reports, switch requests and pull requests are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+The code is [MIT licensed](LICENSE). The sound recordings keep their own
+licenses, below, and the Clackski name and logo are not covered by MIT. Licenses
+of the Rust libraries in the app are in
+[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 ## Credits
 

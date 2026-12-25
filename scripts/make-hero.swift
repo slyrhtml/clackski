@@ -104,15 +104,15 @@ try render(1800, 1451, "docs/media/hero.png") { w, h in
         .draw(in: NSRect(x: 0, y: h - 260, width: w, height: 260), angle: 90)
 }
 
-// The "New in 1.0" banner.
-try render(1800, 620, "docs/media/release-1.0.png") { w, h in
+// The "New in 0.1.0" banner.
+try render(1800, 620, "docs/media/release-0.1.png") { w, h in
     NSGradient(colors: [rgb(11, 16, 26), rgb(24, 64, 88)])!
         .draw(in: NSRect(x: 0, y: 0, width: w, height: h), angle: 25)
     glow(w - 380, 310, 760, rgb(77, 229, 222, 0.34))
     glow(w - 120, 560, 560, rgb(255, 150, 135, 0.3))
     glow(w - 620, 40, 460, rgb(250, 210, 100, 0.24))
 
-    attributed("Clackski 1.0", 34, .semibold, rgb(77, 229, 222)).draw(at: NSPoint(x: 120, y: 150))
+    attributed("Clackski 0.1.0", 34, .semibold, rgb(77, 229, 222)).draw(at: NSPoint(x: 120, y: 150))
     attributed("The first release.", 92, .semibold, .white, kern: -2).draw(at: NSPoint(x: 116, y: 206))
     attributed("23 switches · 4 tones · a frosted-glass panel · signed and notarized",
                30, .regular, rgb(255, 255, 255, 0.72)).draw(at: NSPoint(x: 122, y: 352))

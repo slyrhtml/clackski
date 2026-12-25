@@ -1,7 +1,10 @@
 [package]
 name = "clackski"
-version = "1.0.0"
+version = "0.1.0"
 edition = "2024"
+description = "Mechanical keyboard sounds for your Mac"
+license = "MIT"
+repository = "https://github.com/slyrhtml/clackski"
 
 [dependencies]
 cpal = { version = "0.18", default-features = false }
