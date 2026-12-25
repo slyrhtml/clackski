@@ -1,0 +1,53 @@
+# Clackski
+
+Mechanical keyboard sounds for every key you press on your Mac. Written in Rust.
+
+## Run it
+
+    ./scripts/bundle.sh
+    open dist/Clackski.app
+
+The first time, allow **Clackski** under System Settings > Privacy & Security >
+Input Monitoring, then quit it from the keyboard icon in the menu bar and open it again.
+
+The build script signs with your Developer ID or Apple Development certificate
+if you have one, so the permission survives rebuilds. Without one the signature
+changes every build, and you may need to remove and re-add Clackski in that list.
+
+## Settings
+
+Use the window (menu bar icon > Settings…), the command line, or edit
+`~/Library/Application Support/clackski/config.toml`. A running app picks up
+changes within a second.
+
+    clackski list                 # switches
+    clackski preview topre
+    clackski set switch mxblue
+    clackski set volume 0.4
+    clackski get                  # every setting and its current value
+    clackski run                  # no window; uses the terminal's permission
+
+The command is at `target/release/clackski`, or `cargo run --release -- <args>`.
+
+Control+Option+Command+K turns sounds on and off from anywhere.
+
+## Your own sound packs
+
+Add a folder under `~/Library/Application Support/clackski/packs/`:
+
+    packs/myboard/press/GENERIC.wav      required (or GENERIC_R0 … GENERIC_R4)
+    packs/myboard/press/SPACE.wav        optional, also ENTER and BACKSPACE
+    packs/myboard/release/GENERIC.wav    optional, also SPACE, ENTER, BACKSPACE
+
+wav, mp3, ogg and flac work. Reopen the app to see a new pack in the list.
+
+## Privacy
+
+The keyboard listener is read-only. Keys are turned into sounds and discarded:
+nothing is logged, saved or sent anywhere. macOS hides keystrokes in password
+fields from it, so those are silent.
+
+## Credits
+
+Switch recordings are from [kbsim](https://github.com/tplai/kbsim) by Thomas Lai,
+MIT licensed (see `assets/sounds/LICENSE-kbsim.md`).
