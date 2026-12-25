@@ -1,0 +1,10 @@
+Clackski sound credits
+
+Keyboard sounds from Mechvibes (https://mechvibes.com), by Hai Nguyen.
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Modified for Clackski: cut into one file per key, mixed to mono and faded at
+the end. Used for the Cherry MX ABS, PBT and Red switches, Everglide Oreo and
+Crystal Purple, and Topre Purple Hybrid. Full text: LICENSE-mechvibes.txt
+
+All other switch recordings are from kbsim (https://github.com/tplai/kbsim),
+copyright Thomas Lai, MIT License. Full text: LICENSE-kbsim.md
