@@ -28,6 +28,8 @@ pub struct Settings {
     pub match_loudness: bool,
     /// Control+Option+Command+K mutes and unmutes.
     pub toggle_hotkey: bool,
+    /// Recently chosen switches, newest first.
+    pub recent: Vec<String>,
 }
 
 impl Default for Settings {
@@ -46,6 +48,7 @@ impl Default for Settings {
             stereo_width: 0.3,
             match_loudness: true,
             toggle_hotkey: true,
+            recent: Vec::new(),
         }
     }
 }

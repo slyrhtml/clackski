@@ -71,7 +71,7 @@ impl Tray {
             &volume_menu,
             &MenuItem::with_id(PREVIEW, "Play a preview", true, None),
             &PredefinedMenuItem::separator(),
-            &MenuItem::with_id(OPEN, "Settings…", true, None),
+            &MenuItem::with_id(OPEN, "Open Clackski", true, None),
             &MenuItem::with_id(QUIT, "Quit Clackski", true, None),
         ])?;
 

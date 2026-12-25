@@ -16,7 +16,11 @@ changes every build, and you may need to remove and re-add Clackski in that list
 
 ## Settings
 
-Use the window (menu bar icon > Settings…), the command line, or edit
+The window (menu bar icon > Open Clackski) works like a command palette: type to
+search, use ↑ ↓ and Return, ← → to adjust sliders, Tab to preview, Esc to go back
+or close. Drag the top or bottom strip to move it.
+
+Use the window, the command line, or edit
 `~/Library/Application Support/clackski/config.toml`. A running app picks up
 changes within a second.
 

@@ -1,200 +1,268 @@
-//! The look of the settings window: colours, fonts and custom controls.
+//! The look of the palette: colours, fonts, icons and the small pieces.
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Rect,
-    Response, RichText, Sense, Stroke, StrokeKind, TextStyle, Ui, WidgetInfo, WidgetType, pos2,
-    vec2,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Painter, Pos2,
+    Rect, Shape, Stroke, StrokeKind, TextureHandle, TextureOptions, epaint, pos2, vec2,
 };
-use std::{ops::RangeInclusive, sync::Arc};
+use std::sync::Arc;
 
-pub const ACCENT: Color32 = Color32::from_rgb(255, 149, 72);
-pub const BACKGROUND: Color32 = Color32::from_rgb(22, 22, 25);
-pub const CARD: Color32 = Color32::from_rgb(33, 33, 38);
-const CARD_HOVER: Color32 = Color32::from_rgb(43, 43, 49);
-const TRACK: Color32 = Color32::from_rgb(62, 62, 70);
-pub const TEXT: Color32 = Color32::from_rgb(236, 236, 240);
-pub const MUTED: Color32 = Color32::from_rgb(146, 146, 156);
-pub const GOOD: Color32 = Color32::from_rgb(92, 200, 128);
+pub const RADIUS: u8 = 16;
+pub const TEXT: Color32 = Color32::from_rgb(238, 238, 240);
+pub const ACCENT: Color32 = Color32::from_rgb(255, 170, 100);
+
+/// White at the given opacity, for layering on the glass.
+pub fn white(alpha: u8) -> Color32 {
+    Color32::from_white_alpha(alpha)
+}
+
+pub fn muted() -> Color32 {
+    white(125)
+}
+
+pub fn regular(size: f32) -> FontId {
+    FontId::proportional(size)
+}
+
+pub fn medium(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("medium".into()))
+}
 
 pub fn install(ctx: &egui::Context) {
-    // Use the Mac's own interface font when it's there.
+    let mut fonts = FontDefinitions::default();
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    fonts
+        .families
+        .insert(FontFamily::Name("medium".into()), fallback);
+    // The Mac's interface font, in two weights from the one variable file.
     if let Ok(bytes) = std::fs::read("/System/Library/Fonts/SFNS.ttf") {
-        let mut fonts = FontDefinitions::default();
-        fonts
-            .font_data
-            .insert("system".into(), Arc::new(FontData::from_owned(bytes)));
-        if let Some(family) = fonts.families.get_mut(&FontFamily::Proportional) {
-            family.insert(0, "system".into());
+        for (name, weight, family) in [
+            ("system", 420.0, FontFamily::Proportional),
+            ("system-medium", 560.0, FontFamily::Name("medium".into())),
+        ] {
+            let tweak = egui::FontTweak {
+                coords: egui::epaint::text::VariationCoords::new([(b"wght", weight)]),
+                ..Default::default()
+            };
+            let data = FontData::from_owned(bytes.clone()).tweak(tweak);
+            fonts.font_data.insert(name.into(), Arc::new(data));
+            if let Some(list) = fonts.families.get_mut(&family) {
+                list.insert(0, name.into());
+            }
         }
-        ctx.set_fonts(fonts);
     }
+    ctx.set_fonts(fonts);
     ctx.set_theme(egui::Theme::Dark);
     ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
     ctx.all_styles_mut(|style| {
-        for (kind, size) in [
-            (TextStyle::Body, 14.0),
-            (TextStyle::Button, 14.0),
-            (TextStyle::Small, 11.5),
-        ] {
-            style.text_styles.insert(kind, FontId::proportional(size));
-        }
-        style.spacing.item_spacing = vec2(8.0, 8.0);
-        style.spacing.button_padding = vec2(12.0, 6.0);
-        let v = &mut style.visuals;
-        v.panel_fill = BACKGROUND;
-        v.extreme_bg_color = CARD;
-        v.selection.bg_fill = ACCENT.gamma_multiply(0.45);
-        v.selection.stroke = Stroke::new(1.0, ACCENT);
-        for w in [
-            &mut v.widgets.inactive,
-            &mut v.widgets.hovered,
-            &mut v.widgets.active,
-        ] {
-            w.corner_radius = CornerRadius::same(8);
-        }
-        v.widgets.inactive.bg_fill = TRACK;
-        v.widgets.inactive.weak_bg_fill = CARD_HOVER;
+        style.spacing.item_spacing = vec2(0.0, 0.0);
+        style.visuals.selection.bg_fill = white(60);
+        style.visuals.text_cursor.stroke = Stroke::new(1.5, TEXT);
+        style.interaction.selectable_labels = false;
     });
 }
 
-/// A titled, rounded group of controls.
-pub fn card(ui: &mut Ui, title: &str, contents: impl FnOnce(&mut Ui)) {
-    ui.add_space(4.0);
-    ui.label(RichText::new(title).small().strong().color(MUTED));
-    egui::Frame::new()
-        .fill(CARD)
-        .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::symmetric(14, 12))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            contents(ui);
-        });
-}
-
-/// An on/off pill.
-pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
-    let (rect, mut response) = ui.allocate_exact_size(vec2(40.0, 22.0), Sense::click());
-    if response.clicked() {
-        *on = !*on;
-        response.mark_changed();
-    }
-    response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *on, name));
-    let t = ui.ctx().animate_bool_responsive(response.id, *on);
-    let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(11), TRACK.lerp_to_gamma(ACCENT, t));
-    let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t);
-    painter.circle_filled(pos2(x, rect.center().y), 8.5, Color32::WHITE);
-    response
-}
-
-/// A full-width row: label on the left, switch on the right.
-pub fn toggle(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
-    ui.horizontal(|ui| {
-        ui.label(label);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            switch(ui, on, label)
+/// Fine film grain, which keeps the glass from looking like flat grey.
+pub fn grain(ctx: &egui::Context) -> TextureHandle {
+    let mut seed = 0x2545_f491u32;
+    let pixels = (0..128 * 128)
+        .map(|_| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            white((seed % 9) as u8)
         })
-        .inner
-    })
-    .inner
+        .collect();
+    let image = egui::ColorImage::new([128, 128], pixels);
+    ctx.load_texture("grain", image, TextureOptions::NEAREST_REPEAT)
 }
 
-/// Label and value above a full-width slider.
-pub fn slider(
-    ui: &mut Ui,
-    value: &mut f32,
-    range: RangeInclusive<f32>,
-    label: &str,
-    format: impl Fn(f32) -> String,
-) {
-    ui.horizontal(|ui| {
-        ui.label(label);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new(format(*value)).color(MUTED));
-        });
-    });
-    ui.spacing_mut().slider_width = ui.available_width();
-    ui.add(
-        egui::Slider::new(value, range)
-            .show_value(false)
-            .trailing_fill(true),
-    );
-}
-
-pub fn percent(v: f32) -> String {
-    format!("{:.0}%", v * 100.0)
-}
-
-/// Equal-width segmented control.
-pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: &mut T, options: &[(T, &str)]) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::same(10), CARD);
-    let width = rect.width() / options.len() as f32;
-    for (i, &(value, label)) in options.iter().enumerate() {
-        let min = pos2(rect.left() + width * i as f32, rect.top());
-        let cell = Rect::from_min_size(min, vec2(width, rect.height())).shrink(3.0);
-        let response = ui.interact(cell, ui.id().with(label), Sense::click());
-        if response.clicked() {
-            *current = value;
-        }
-        let selected = *current == value;
-        response.widget_info(|| {
-            WidgetInfo::selected(WidgetType::SelectableLabel, true, selected, label)
-        });
-        if selected || response.hovered() {
-            let fill = if selected { TRACK } else { CARD_HOVER };
-            ui.painter().rect_filled(cell, CornerRadius::same(8), fill);
-        }
-        ui.painter().text(
-            cell.center(),
-            egui::Align2::CENTER_CENTER,
-            label,
-            FontId::proportional(13.5),
-            if selected { TEXT } else { MUTED },
-        );
-    }
-}
-
-/// A selectable tile for one keyboard switch, with a dot in its stem colour.
-pub fn switch_tile(ui: &mut Ui, width: f32, name: &str, dot: Color32, selected: bool) -> Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 40.0), Sense::click());
-    response.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, selected, name));
-    let fill = if selected {
-        CARD.lerp_to_gamma(ACCENT, 0.18)
-    } else if response.hovered() {
-        CARD_HOVER
-    } else {
-        CARD
-    };
-    let border = if selected {
-        ACCENT
-    } else {
-        Color32::TRANSPARENT
-    };
-    let painter = ui.painter();
-    painter.rect(
+pub fn glass_background(painter: &Painter, rect: Rect, grain: &TextureHandle) {
+    let radius = CornerRadius::same(RADIUS);
+    painter.rect_filled(
         rect,
-        CornerRadius::same(10),
-        fill,
-        Stroke::new(1.5, border),
+        radius,
+        Color32::from_rgba_unmultiplied(92, 92, 96, 105),
+    );
+    let tiles = rect.size() / 64.0;
+    let uv = Rect::from_min_size(Pos2::ZERO, tiles);
+    painter
+        .add(epaint::RectShape::filled(rect, radius, Color32::WHITE).with_texture(grain.id(), uv));
+    painter.rect_stroke(
+        rect,
+        radius,
+        Stroke::new(1.0, white(28)),
         StrokeKind::Inside,
     );
-    painter.circle_filled(pos2(rect.left() + 17.0, rect.center().y), 5.0, dot);
-    painter.text(
-        pos2(rect.left() + 31.0, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        name,
-        FontId::proportional(13.5),
-        TEXT,
-    );
-    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+pub fn divider(painter: &Painter, rect: Rect, y: f32) {
+    painter.hline(rect.x_range(), y, Stroke::new(1.0, white(22)));
+}
+
+/// A rounded tag whose right edge is at `right`. Returns its left edge.
+pub fn badge(painter: &Painter, right: f32, y: f32, text: &str, color: Color32) -> f32 {
+    let galley = painter.layout_no_wrap(text.to_owned(), medium(12.5), color);
+    let width = (galley.size().x + 16.0).max(26.0);
+    let rect = Rect::from_min_size(pos2(right - width, y - 12.0), vec2(width, 24.0));
+    painter.rect_filled(rect, CornerRadius::same(7), white(16));
+    painter.galley(rect.center() - galley.size() / 2.0, galley, color);
+    rect.left()
+}
+
+#[derive(Clone, Copy)]
+pub enum Icon {
+    Search,
+    Switch,
+    Power,
+    Volume,
+    Wave,
+    Keyboard,
+    Gear,
+    Play,
+    Folder,
+    Reset,
+    Lock,
+    Up,
+    Down,
+    Left,
+    Right,
+    Return,
+}
+
+/// Line icons drawn in a 16-point square around `c`.
+pub fn icon(painter: &Painter, c: Pos2, which: Icon, color: Color32) {
+    let stroke = Stroke::new(1.5, color);
+    let p = |x: f32, y: f32| c + vec2(x, y);
+    let line = |points: &[(f32, f32)]| {
+        painter.add(Shape::line(
+            points.iter().map(|&(x, y)| p(x, y)).collect(),
+            stroke,
+        ));
+    };
+    let ring = |x: f32, y: f32, r: f32| {
+        painter.circle_stroke(p(x, y), r, stroke);
+    };
+    let boxed = |x: f32, y: f32, w: f32, h: f32, r: u8| {
+        let rect = Rect::from_min_size(p(x, y), vec2(w, h));
+        painter.rect_stroke(rect, CornerRadius::same(r), stroke, StrokeKind::Middle);
+    };
+    match which {
+        Icon::Search => {
+            ring(-1.0, -1.0, 6.0);
+            line(&[(3.4, 3.4), (7.5, 7.5)]);
+        }
+        Icon::Switch => {
+            boxed(-7.0, -7.0, 14.0, 14.0, 4);
+            line(&[(-3.0, 0.0), (3.0, 0.0)]);
+            line(&[(0.0, -3.0), (0.0, 3.0)]);
+        }
+        Icon::Power => {
+            let arc: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let a = (-55.0 + 14.5 * i as f32).to_radians();
+                    (6.5 * a.cos(), 1.0 + 6.5 * a.sin())
+                })
+                .collect();
+            line(&arc);
+            line(&[(0.0, -8.0), (0.0, -1.0)]);
+        }
+        Icon::Volume => {
+            line(&[
+                (-7.0, -3.0),
+                (-4.0, -3.0),
+                (0.0, -6.5),
+                (0.0, 6.5),
+                (-4.0, 3.0),
+                (-7.0, 3.0),
+                (-7.0, -3.0),
+            ]);
+            line(&[(3.0, -3.0), (4.2, 0.0), (3.0, 3.0)]);
+            line(&[(5.5, -5.5), (7.8, 0.0), (5.5, 5.5)]);
+        }
+        Icon::Wave => {
+            boxed(-7.0, 0.0, 3.5, 7.0, 1);
+            boxed(-1.75, -7.0, 3.5, 14.0, 1);
+            boxed(3.5, -3.0, 3.5, 10.0, 1);
+        }
+        Icon::Keyboard => {
+            boxed(-8.0, -5.5, 16.0, 11.0, 2);
+            for x in [-4.5, -1.5, 1.5, 4.5] {
+                painter.circle_filled(p(x, -2.0), 0.9, color);
+            }
+            line(&[(-3.5, 2.0), (3.5, 2.0)]);
+        }
+        Icon::Gear => {
+            line(&[(-7.0, -3.5), (7.0, -3.5)]);
+            line(&[(-7.0, 3.5), (7.0, 3.5)]);
+            ring(-2.5, -3.5, 2.2);
+            ring(2.5, 3.5, 2.2);
+        }
+        Icon::Play => line(&[(-4.0, -6.5), (6.0, 0.0), (-4.0, 6.5), (-4.0, -6.5)]),
+        Icon::Folder => line(&[
+            (-7.5, -5.5),
+            (-2.5, -5.5),
+            (-0.5, -3.0),
+            (7.5, -3.0),
+            (7.5, 6.0),
+            (-7.5, 6.0),
+            (-7.5, -5.5),
+        ]),
+        Icon::Reset => {
+            let arc: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let a = (-160.0 + 15.0 * i as f32).to_radians();
+                    (6.5 * a.cos(), 6.5 * a.sin())
+                })
+                .collect();
+            line(&arc);
+            line(&[(-7.5, -6.5), (-6.3, -2.0), (-2.0, -3.3)]);
+        }
+        Icon::Lock => {
+            boxed(-6.0, -1.0, 12.0, 8.0, 2);
+            line(&[
+                (-3.5, -1.0),
+                (-3.5, -4.0),
+                (-1.5, -6.5),
+                (1.5, -6.5),
+                (3.5, -4.0),
+                (3.5, -1.0),
+            ]);
+        }
+        Icon::Up => {
+            line(&[(0.0, 6.0), (0.0, -6.0)]);
+            line(&[(-4.5, -1.5), (0.0, -6.0), (4.5, -1.5)]);
+        }
+        Icon::Down => {
+            line(&[(0.0, -6.0), (0.0, 6.0)]);
+            line(&[(-4.5, 1.5), (0.0, 6.0), (4.5, 1.5)]);
+        }
+        Icon::Left => {
+            line(&[(6.0, 0.0), (-6.0, 0.0)]);
+            line(&[(-1.5, -4.5), (-6.0, 0.0), (-1.5, 4.5)]);
+        }
+        Icon::Right => {
+            line(&[(-6.0, 0.0), (6.0, 0.0)]);
+            line(&[(1.5, -4.5), (6.0, 0.0), (1.5, 4.5)]);
+        }
+        Icon::Return => {
+            line(&[
+                (-6.0, 2.0),
+                (3.0, 2.0),
+                (5.5, 0.5),
+                (6.0, -2.0),
+                (5.0, -4.5),
+                (2.0, -5.0),
+            ]);
+            line(&[(-2.5, -1.5), (-6.0, 2.0), (-2.5, 5.5)]);
+        }
+    }
 }
 
 /// Roughly the colour of each switch's stem or housing.
 pub fn stem_color(id: &str) -> Color32 {
     let (r, g, b) = match id {
         "alpaca" => (240, 170, 185),
-        "blackink" | "mxblack" => (105, 105, 112),
+        "blackink" | "mxblack" => (40, 40, 44),
         "cream" => (240, 228, 196),
         "redink" => (225, 75, 70),
         "turquoise" => (64, 205, 195),

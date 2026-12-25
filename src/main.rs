@@ -1,10 +1,12 @@
 mod audio;
 mod config;
 mod engine;
+mod glass;
 mod gui;
 mod keyboard;
 mod keys;
 mod login;
+mod menu;
 mod sounds;
 mod tray;
 mod widgets;

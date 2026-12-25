@@ -86,7 +86,16 @@ impl Engine {
     /// Changes settings and saves them.
     pub fn update(&self, change: impl FnOnce(&mut Settings)) {
         let mut settings = self.settings();
+        let previous = settings.switch.clone();
         change(&mut settings);
+        if settings.switch != previous {
+            let chosen = settings.switch.clone();
+            settings
+                .recent
+                .retain(|id| *id != chosen && *id != previous);
+            settings.recent.splice(0..0, [chosen, previous]);
+            settings.recent.truncate(3);
+        }
         let settings = settings.clamped();
         if settings != self.settings() {
             self.apply(settings);
