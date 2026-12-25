@@ -5,12 +5,8 @@
 <p align="center">
 <img alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1f2937?style=flat-square&logo=apple&logoColor=white">
 <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-arm64-1f2937?style=flat-square">
-<a href="https://github.com/slyrhtml/clackski/releases/latest"><img alt="Release v0.1.0" src="https://img.shields.io/badge/release-v0.1.0-2bb5a0?style=flat-square"></a>
-<!-- While the repository is private, shields.io cannot read it. Once it is public,
-replace the release badge above with these two:
 <a href="https://github.com/slyrhtml/clackski/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/slyrhtml/clackski?style=flat-square&color=2bb5a0&label=release"></a>
 <a href="https://github.com/slyrhtml/clackski/releases"><img alt="Total downloads across all releases" src="https://img.shields.io/github/downloads/slyrhtml/clackski/total?style=flat-square&color=1f2937&label=downloads"></a>
--->
 <a href="LICENSE"><img alt="MIT licensed" src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square"></a>
 <img alt="Signed and notarized" src="https://img.shields.io/badge/macOS-signed%20%26%20notarized-1f2937?style=flat-square">
 <img alt="Written in Rust" src="https://img.shields.io/badge/built%20with-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
