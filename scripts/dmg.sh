@@ -3,7 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-./scripts/bundle.sh
+# release.sh sets SKIP_BUNDLE to package the app it has already notarized.
+[ "${SKIP_BUNDLE:-}" = 1 ] || ./scripts/bundle.sh
 
 stage=$(mktemp -d)
 mount=$(mktemp -d)

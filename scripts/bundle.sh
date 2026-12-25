@@ -32,7 +32,12 @@ PLIST
 # rebuilds. Override with SIGN_ID=..., or SIGN_ID=- for an ad-hoc signature.
 sign_id=${SIGN_ID:-$(security find-identity -v -p codesigning |
     awk '/"Developer ID Application:|"Apple Development:/ { print $2; exit }')}
-codesign --force --timestamp=none --sign "${sign_id:--}" "$app"
+if [ "${RELEASE:-}" = 1 ]; then
+    # Notarization requires the hardened runtime and Apple's timestamp.
+    codesign --force --options runtime --timestamp --sign "${sign_id:?no signing identity}" "$app"
+else
+    codesign --force --timestamp=none --sign "${sign_id:--}" "$app"
+fi
 
 if [ "${1:-}" = "--install" ]; then
     rm -rf /Applications/Clackski.app
