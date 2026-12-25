@@ -1,5 +1,5 @@
 <p align="center">
-<img src="docs/media/hero.png" alt="Clackski. Mechanical keyboard sounds for your Mac. 23 real switches, 4 tones, lives in your menu bar." width="100%">
+<img src="docs/media/hero.png" alt="Clackski. Every keystroke, mechanical. 23 real keyboard switches and four tones, in every app, without logging a single key." width="100%">
 </p>
 
 <p align="center">
@@ -11,6 +11,8 @@
 
 <p align="center">
 <a href="#install"><b>Download Clackski</b></a>
+&nbsp;&middot;&nbsp;
+<a href="#new-in-10">What's new</a>
 &nbsp;&middot;&nbsp;
 <a href="#see-it">See it</a>
 &nbsp;&middot;&nbsp;
@@ -35,6 +37,17 @@ Pick a switch, shape its tone, and keep typing on the keyboard you already have.
    when a key is pressed.
 3. Turn Clackski on under **System Settings → Privacy & Security → Input
    Monitoring**, then quit it and open it again.
+
+## New in 1.0
+
+<p align="center">
+<img src="docs/media/release-1.0.png" alt="Clackski 1.0, the first release. 23 switches, 4 tones, a frosted-glass panel, signed and notarized." width="100%">
+</p>
+
+- **23 real switches**, linear, tactile and clicky, with press and release sounds.
+- **Four tones:** Natural, Creamy, Thocky and Clacky.
+- **A frosted-glass panel** with search, recent switches and keyboard control.
+- **Signed and notarized** by DigitxlLink LLC.
 
 ## See it
 
