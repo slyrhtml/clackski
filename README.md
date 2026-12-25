@@ -188,6 +188,7 @@ You need Rust 1.92 or later and the Xcode command line tools.
 ```sh
 ./scripts/bundle.sh --install    # build and copy to /Applications
 ./scripts/dmg.sh                 # build dist/Clackski.dmg
+./scripts/release.sh             # signed and notarized installer (maintainers)
 cargo test
 ```
 
