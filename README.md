@@ -1,8 +1,6 @@
 <p align="center">
-<img src="docs/media/hero.jpg" alt="The Clackski panel open over a mechanical keyboard on a desk." width="100%">
+<img src="docs/media/hero.png" alt="Clackski. Every keystroke, mechanical. 23 real keyboard switches and four tones, in every app, without logging a single key." width="100%">
 </p>
-
-<h1 align="center">Clackski</h1>
 
 <p align="center">
 <img alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1f2937?style=flat-square&logo=apple&logoColor=white">
@@ -55,6 +53,10 @@ with `shasum -a 256 ~/Downloads/Clackski.dmg`.
 
 ## New in 0.1.0
 
+<p align="center">
+<img src="docs/media/release-0.1.png" alt="Clackski 0.1.0, the first release. 23 switches, 4 tones, a frosted-glass panel, signed and notarized." width="100%">
+</p>
+
 - **23 real switches**, linear, tactile and clicky, with press and release sounds.
 - **Four tones:** Natural, Creamy, Thocky and Clacky.
 - **A frosted-glass panel** with search, recent switches and keyboard control.
@@ -68,24 +70,24 @@ Press the Dock icon or choose **Open Clackski** from the keycap in the menu bar.
 <tr>
 <td width="50%" valign="top">
 <h3>Everything in one panel</h3>
-<img src="docs/media/home.png" alt="The Clackski panel: recent switches, an on/off row, the volume slider and links to the other pages." width="100%">
+<img src="docs/media/home.jpg" alt="The Clackski panel: recent switches, an on/off row, the volume slider and links to the other pages." width="100%">
 <p>Recent switches, volume and every setting, on frosted glass.</p>
 </td>
 <td width="50%" valign="top">
 <h3>Switches</h3>
-<img src="docs/media/switches.png" alt="The Switches page, listing linear and tactile switches with their stem colours." width="100%">
+<img src="docs/media/switches.jpg" alt="The Switches page, listing linear and tactile switches with their stem colours." width="100%">
 <p>Grouped by feel. Choosing one plays it.</p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Tone and sound</h3>
-<img src="docs/media/sound.png" alt="The Sound page with the four tones and sliders for volume, pitch, stereo width and variation." width="100%">
+<img src="docs/media/sound.jpg" alt="The Sound page with the four tones and sliders for volume, pitch, stereo width and variation." width="100%">
 <p>Four tones, plus pitch, stereo width and natural variation.</p>
 </td>
 <td width="50%" valign="top">
 <h3>Search</h3>
-<img src="docs/media/search.png" alt="Searching for cherry lists the Cherry MX switches." width="100%">
+<img src="docs/media/search.jpg" alt="Searching for cherry lists the Cherry MX switches." width="100%">
 <p>Press <kbd>⌘</kbd> <kbd>/</kbd> and find any switch or setting.</p>
 </td>
 </tr>
@@ -239,10 +241,6 @@ of the Rust libraries in the app are in
 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 ## Credits
-
-The keyboard in the screenshots is from the photo
-[Keychron-q6-whacky-ozzy](https://commons.wikimedia.org/w/index.php?curid=174981800)
-on Wikimedia Commons, released under CC0.
 
 - Keyboard sounds from [Mechvibes](https://mechvibes.com) by Hai Nguyen,
   licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified:
