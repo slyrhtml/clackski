@@ -163,7 +163,7 @@ impl Pack {
         }
         let peaks: Vec<f32> = pack.rows.iter().flatten().map(|s| peak(&s.data)).collect();
         let mean = peaks.iter().sum::<f32>() / peaks.len() as f32;
-        pack.level = (0.6 / mean.max(0.001)).clamp(0.3, 4.0);
+        pack.level = (0.6 / mean.max(0.001)).clamp(0.3, 12.0);
         Ok(pack)
     }
 
