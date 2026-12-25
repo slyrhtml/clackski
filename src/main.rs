@@ -63,7 +63,7 @@ fn single_instance() -> Result<File, String> {
     std::fs::create_dir_all(config::data_dir()).map_err(|e| e.to_string())?;
     let file = File::create(config::data_dir().join("lock")).map_err(|e| e.to_string())?;
     file.try_lock()
-        .map_err(|_| "already running (look for the keyboard icon in the menu bar)".to_string())?;
+        .map_err(|_| "already running (look for the keycap icon in the menu bar)".to_string())?;
     Ok(file)
 }
 

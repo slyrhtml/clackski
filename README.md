@@ -8,11 +8,21 @@ Mechanical keyboard sounds for every key you press on your Mac. Written in Rust.
     open dist/Clackski.app
 
 The first time, allow **Clackski** under System Settings > Privacy & Security >
-Input Monitoring, then quit it from the keyboard icon in the menu bar and open it again.
+Input Monitoring, then quit it from the keycap icon in the menu bar and open it again.
 
 The build script signs with your Developer ID or Apple Development certificate
 if you have one, so the permission survives rebuilds. Without one the signature
 changes every build, and you may need to remove and re-add Clackski in that list.
+
+## Installer
+
+    ./scripts/dmg.sh
+
+builds `dist/Clackski.dmg`, with the app and a shortcut to Applications. The app
+is not notarized, so macOS on another Mac will block it until it is allowed
+under System Settings > Privacy & Security.
+
+The icon is made from `assets/logopng.png` by `swift scripts/make-icon.swift`.
 
 ## Settings
 

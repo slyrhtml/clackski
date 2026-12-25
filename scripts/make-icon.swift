@@ -1,46 +1,85 @@
-// Draws assets/icon.icns: a frosted keycap. Run: swift scripts/make-icon.swift
+// Builds assets/icon.icns from assets/logopng.png on a macOS-style tile.
+// Run: swift scripts/make-icon.swift [preview.png style]
 import AppKit
 
-let set = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("clackski.iconset")
-try? FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
+let logo = NSBitmapImageRep(data: try Data(contentsOf: URL(fileURLWithPath: "assets/logopng.png")))!
 
-func rounded(_ r: NSRect, _ radius: CGFloat) -> NSBezierPath {
-    NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
+// Find the artwork's bounds so it can be centred whatever padding the file has.
+var (minX, minY, maxX, maxY) = (logo.pixelsWide, logo.pixelsHigh, 0, 0)
+for y in 0..<logo.pixelsHigh {
+    for x in 0..<logo.pixelsWide where logo.colorAt(x: x, y: y)!.alphaComponent > 0.05 {
+        (minX, minY, maxX, maxY) = (min(minX, x), min(minY, y), max(maxX, x), max(maxY, y))
+    }
+}
+// Bitmap rows count from the top; drawing counts from the bottom.
+let art = NSRect(x: minX, y: logo.pixelsHigh - 1 - maxY, width: maxX - minX + 1, height: maxY - minY + 1)
+let image = NSImage(size: NSSize(width: logo.pixelsWide, height: logo.pixelsHigh))
+image.addRepresentation(logo)
+
+func rgb(_ r: Int, _ g: Int, _ b: Int) -> NSColor {
+    NSColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
 }
 
-func draw(_ pixels: Int) -> Data {
+// (bottom, top) of the tile's gradient.
+let styles: [String: (NSColor, NSColor)] = [
+    "cream": (rgb(250, 222, 190), rgb(255, 247, 236)),
+    "slate": (rgb(32, 44, 62), rgb(70, 90, 118)),
+    "sky": (rgb(170, 214, 232), rgb(232, 247, 252)),
+]
+
+func draw(_ pixels: Int, _ style: String) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    let context = NSGraphicsContext(bitmapImageRep: rep)!
+    context.imageInterpolation = .high
+    NSGraphicsContext.current = context
     let t = NSAffineTransform()
     t.scale(by: CGFloat(pixels) / 1024)
     t.concat()
 
-    let tile = rounded(NSRect(x: 100, y: 100, width: 824, height: 824), 185)
-    NSGradient(starting: NSColor(white: 0.20, alpha: 1), ending: NSColor(white: 0.40, alpha: 1))!
-        .draw(in: tile, angle: 90)
-    // Keycap: the sides, then the top face sitting a little higher.
-    NSColor(white: 0.62, alpha: 1).setFill()
-    rounded(NSRect(x: 252, y: 228, width: 520, height: 520), 110).fill()
-    NSGradient(starting: NSColor(white: 0.86, alpha: 1), ending: NSColor(white: 0.98, alpha: 1))!
-        .draw(in: rounded(NSRect(x: 292, y: 318, width: 440, height: 410), 80), angle: 90)
-    // Three strokes of "clack" in the accent colour.
-    NSColor(red: 1, green: 0.55, blue: 0.25, alpha: 1).setStroke()
-    for (from, to) in [((430, 450), (430, 596)), ((512, 450), (560, 582)), ((594, 450), (652, 530))] {
-        let line = NSBezierPath()
-        line.move(to: NSPoint(x: from.0, y: from.1))
-        line.line(to: NSPoint(x: to.0, y: to.1))
-        line.lineWidth = 46
-        line.lineCapStyle = .round
-        line.stroke()
+    // Apple's icon grid: an 824 point tile inside 1024, with a soft shadow.
+    let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824),
+                            xRadius: 186, yRadius: 186)
+    let scale = CGFloat(pixels) / 1024
+    func shadow(_ alpha: CGFloat, _ drop: CGFloat, _ blur: CGFloat) {
+        let s = NSShadow()
+        s.shadowColor = NSColor.black.withAlphaComponent(alpha)
+        s.shadowOffset = NSSize(width: 0, height: -drop * scale)
+        s.shadowBlurRadius = blur * scale
+        s.set()
     }
+    let (bottom, top) = styles[style]!
+    NSGraphicsContext.saveGraphicsState()
+    shadow(0.3, 10, 22)
+    bottom.setFill()
+    tile.fill()
+    NSGraphicsContext.restoreGraphicsState()
+    NSGradient(starting: bottom, ending: top)!.draw(in: tile, angle: 90)
+
+    // The artwork, as large as sits comfortably on the tile.
+    let fit = 690 / max(art.width, art.height)
+    // Draw the whole file, offset so the artwork lands in the middle. Cropping
+    // to the artwork instead would cut its shadow off in straight lines.
+    let target = NSRect(x: 512 - art.midX * fit, y: 512 - art.midY * fit,
+                        width: CGFloat(logo.pixelsWide) * fit, height: CGFloat(logo.pixelsHigh) * fit)
+    shadow(0.25, 18, 30)
+    image.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1)
     return rep.representation(using: .png, properties: [:])!
 }
 
+let chosen = "cream"
+let args = CommandLine.arguments
+if args.count == 3 {
+    try draw(512, args[2]).write(to: URL(fileURLWithPath: args[1]))
+    exit(0)
+}
+
+let set = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("clackski.iconset")
+try? FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 for size in [16, 32, 128, 256, 512] {
-    try draw(size).write(to: set.appendingPathComponent("icon_\(size)x\(size).png"))
-    try draw(size * 2).write(to: set.appendingPathComponent("icon_\(size)x\(size)@2x.png"))
+    try draw(size, chosen).write(to: set.appendingPathComponent("icon_\(size)x\(size).png"))
+    try draw(size * 2, chosen).write(to: set.appendingPathComponent("icon_\(size)x\(size)@2x.png"))
 }
 let iconutil = Process()
 iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
