@@ -2,6 +2,7 @@
 
 use crate::{
     config::{self, Settings},
+    dock,
     engine::Engine,
     glass, keyboard, login,
     menu::{self, Action, Item, Page, Section},
@@ -14,7 +15,6 @@ use eframe::egui::{
     vec2,
 };
 use std::{sync::Arc, time::Duration};
-use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
 
 const SIZE: [f32; 2] = [640.0, 656.0];
 const HEADER: f32 = 62.0;
@@ -31,12 +31,10 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
             .with_resizable(false)
             .with_decorations(false)
             .with_transparent(true)
+            // Empty, so the Dock shows the icon from the app bundle.
+            .with_icon(egui::IconData::default())
             .with_active(!hidden),
         centered: true,
-        // Live in the menu bar, not the Dock.
-        event_loop_builder: Some(Box::new(|builder| {
-            builder.with_activation_policy(ActivationPolicy::Accessory);
-        })),
         ..Default::default()
     };
     eframe::run_native(
@@ -46,6 +44,14 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
             widgets::install(&cc.egui_ctx);
             if let Err(e) = glass::install(cc, BLUR_RADIUS) {
                 eprintln!("clackski: no background blur: {e}");
+            }
+            let ctx = cc.egui_ctx.clone();
+            if let Err(e) = dock::on_reopen(move || {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                ctx.request_repaint();
+            }) {
+                eprintln!("clackski: the Dock icon can't reopen the window: {e}");
             }
             let ctx = cc.egui_ctx.clone();
             engine.on_change(move || ctx.request_repaint());

@@ -9,7 +9,7 @@ app=dist/Clackski.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/clackski "$app/Contents/MacOS/clackski"
-cp assets/sounds/LICENSE-kbsim.md "$app/Contents/Resources/"
+cp assets/sounds/LICENSE-kbsim.md assets/icon.icns "$app/Contents/Resources/"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 
 cat > "$app/Contents/Info.plist" <<PLIST
@@ -22,7 +22,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>clackski</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
-    <key>LSUIElement</key><true/>
+    <key>CFBundleIconFile</key><string>icon</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

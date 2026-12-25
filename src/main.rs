@@ -1,5 +1,6 @@
 mod audio;
 mod config;
+mod dock;
 mod engine;
 mod glass;
 mod gui;
@@ -18,7 +19,7 @@ const HELP: &str = "\
 clackski: mechanical keyboard sounds for your Mac
 
   clackski                     open the app (settings window + menu bar)
-  clackski --hidden            start in the menu bar only
+  clackski --hidden            start with the window closed
   clackski run                 run in this terminal with no window
   clackski list                list the switches
   clackski preview [switch]    hear a switch
