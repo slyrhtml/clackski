@@ -22,7 +22,7 @@ It is free, open source and works offline.
 <p align="center">
 <a href="#install"><b>Download Clackski</b></a>
 &nbsp;&middot;&nbsp;
-<a href="#new-in-010">What's new</a>
+<a href="#new-in-020">What's new</a>
 &nbsp;&middot;&nbsp;
 <a href="#see-it">See it</a>
 &nbsp;&middot;&nbsp;
@@ -39,7 +39,7 @@ It is free, open source and works offline.
 
 | Computer | Installer |
 | --- | --- |
-| Mac with Apple silicon, macOS 11 or later | [Clackski.dmg](https://github.com/slyrhtml/clackski/releases/download/v0.1.0/Clackski.dmg) (0.1.0) |
+| Mac with Apple silicon, macOS 11 or later | [Clackski.dmg](https://github.com/slyrhtml/clackski/releases/latest/download/Clackski.dmg) (0.2.0) |
 
 1. Open `Clackski.dmg` and drag **Clackski** into **Applications**.
 2. Open it. macOS asks for **Input Monitoring**, which Clackski needs to know
@@ -50,6 +50,13 @@ It is free, open source and works offline.
 The app is signed by DigitxlLink LLC and notarized by Apple. You can check your
 download against `SHA256SUMS` on the [release page](https://github.com/slyrhtml/clackski/releases/latest)
 with `shasum -a 256 ~/Downloads/Clackski.dmg`.
+
+## New in 0.2.0
+
+- **Updates from inside the app.** The arrow at the top of the panel turns green
+  when there is a new release. Coming from 0.1.0, download this one by hand.
+- **Lets your Mac sleep.** The audio output now stops after 30 seconds without a
+  key and starts again on the next one.
 
 ## New in 0.1.0
 
