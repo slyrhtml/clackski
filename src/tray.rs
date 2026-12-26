@@ -4,6 +4,7 @@ use crate::{
     config::Settings,
     engine::Engine,
     sounds::{Feel, SwitchInfo},
+    update,
 };
 use eframe::egui;
 use std::sync::Arc;
@@ -18,11 +19,13 @@ const QUIT: &str = "quit";
 const SWITCH: &str = "switch:";
 const VOLUME: &str = "volume:";
 const PREVIEW: &str = "preview";
+const UPDATE: &str = "update";
 const VOLUMES: [u8; 4] = [25, 50, 75, 100];
 
 pub struct Tray {
     icon: TrayIcon,
     enabled: CheckMenuItem,
+    update: MenuItem,
     switches: Vec<(String, CheckMenuItem)>,
     volumes: Vec<(u8, CheckMenuItem)>,
 }
@@ -64,6 +67,7 @@ impl Tray {
             volume_menu.append(&item)?;
             volumes.push((level, item));
         }
+        let update_item = MenuItem::with_id(UPDATE, update::status().label(), true, None);
         menu.append_items(&[
             &enabled,
             &PredefinedMenuItem::separator(),
@@ -72,6 +76,7 @@ impl Tray {
             &MenuItem::with_id(PREVIEW, "Play a preview", true, None),
             &PredefinedMenuItem::separator(),
             &MenuItem::with_id(OPEN, "Open Clackski", true, None),
+            &update_item,
             &MenuItem::with_id(QUIT, "Quit Clackski", true, None),
         ])?;
 
@@ -84,6 +89,7 @@ impl Tray {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
                 QUIT => std::process::exit(0),
+                UPDATE => update::activate(),
                 PREVIEW => {
                     engine.preview();
                 }
@@ -110,6 +116,7 @@ impl Tray {
         Ok(Self {
             icon,
             enabled,
+            update: update_item,
             switches: items,
             volumes,
         })
@@ -117,6 +124,7 @@ impl Tray {
 
     pub fn sync(&self, settings: &Settings) {
         self.enabled.set_checked(settings.enabled);
+        self.update.set_text(update::status().label());
         for (id, item) in &self.switches {
             item.set_checked(*id == settings.switch);
         }

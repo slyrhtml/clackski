@@ -9,6 +9,7 @@ use std::sync::Arc;
 pub const RADIUS: u8 = 16;
 pub const TEXT: Color32 = Color32::from_rgb(238, 238, 240);
 pub const ACCENT: Color32 = Color32::from_rgb(255, 170, 100);
+pub const GREEN: Color32 = Color32::from_rgb(82, 214, 138);
 
 /// White at the given opacity, for layering on the glass.
 pub fn white(alpha: u8) -> Color32 {
@@ -97,6 +98,25 @@ pub fn glass_background(painter: &Painter, rect: Rect, grain: &TextureHandle) {
     );
 }
 
+/// The same glass for a window floating over the panel, dense enough that the
+/// rows beneath don't read through.
+pub fn popover(painter: &Painter, rect: Rect, grain: &TextureHandle) {
+    let radius = CornerRadius::same(RADIUS);
+    let shadow = epaint::Shadow {
+        offset: [0, 8],
+        blur: 24,
+        spread: 0,
+        color: Color32::from_black_alpha(70),
+    };
+    painter.add(shadow.as_shape(rect, radius));
+    painter.rect_filled(
+        rect,
+        radius,
+        Color32::from_rgba_unmultiplied(82, 82, 88, 250),
+    );
+    glass_background(painter, rect, grain);
+}
+
 pub fn divider(painter: &Painter, rect: Rect, y: f32) {
     painter.hline(rect.x_range(), y, Stroke::new(1.0, white(22)));
 }
@@ -129,6 +149,8 @@ pub enum Icon {
     Left,
     Right,
     Return,
+    Update,
+    Clock,
 }
 
 /// Line icons drawn in a 16-point square around `c`.
@@ -245,6 +267,15 @@ pub fn icon(painter: &Painter, c: Pos2, which: Icon, color: Color32) {
         Icon::Right => {
             line(&[(-6.0, 0.0), (6.0, 0.0)]);
             line(&[(1.5, -4.5), (6.0, 0.0), (1.5, 4.5)]);
+        }
+        Icon::Update => {
+            line(&[(0.0, -7.0), (0.0, 2.5)]);
+            line(&[(-4.0, -1.5), (0.0, 2.5), (4.0, -1.5)]);
+            line(&[(-7.0, 3.0), (-7.0, 6.5), (7.0, 6.5), (7.0, 3.0)]);
+        }
+        Icon::Clock => {
+            ring(0.0, 0.0, 7.0);
+            line(&[(0.0, -4.0), (0.0, 0.0), (3.0, 2.0)]);
         }
         Icon::Return => {
             line(&[

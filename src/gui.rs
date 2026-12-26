@@ -8,7 +8,8 @@ use crate::{
     menu::{self, Action, Item, Page, Section},
     sounds::{self, SwitchInfo},
     tray::Tray,
-    widgets::{self, ACCENT, Icon, TEXT, medium, muted, regular, white},
+    update,
+    widgets::{self, ACCENT, GREEN, Icon, TEXT, medium, muted, regular, white},
 };
 use eframe::egui::{
     self, CornerRadius, Key, Modifiers, Rect, Sense, Ui, UiBuilder, WidgetInfo, WidgetType, pos2,
@@ -55,6 +56,8 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
             }
             let ctx = cc.egui_ctx.clone();
             engine.on_change(move || ctx.request_repaint());
+            let ctx = cc.egui_ctx.clone();
+            update::start(engine.clone(), move || ctx.request_repaint());
             let switches = sounds::list();
             let tray = Tray::new(&engine, &switches, &cc.egui_ctx)
                 .inspect_err(|e| eprintln!("clackski: no menu bar item: {e}"))
@@ -72,6 +75,11 @@ pub fn run(engine: Arc<Engine>, hidden: bool) -> eframe::Result {
                 searching: false,
                 selected: 0,
                 scroll_to_selected: false,
+                card_open: false,
+                update_rect: Rect::NOTHING,
+                card_selected: 0,
+                announced: String::new(),
+                focused: false,
             }))
         }),
     )
@@ -92,6 +100,68 @@ struct App {
     /// Index of the highlighted row, counting across sections.
     selected: usize,
     scroll_to_selected: bool,
+    /// Whether the update card is showing.
+    card_open: bool,
+    /// Where the update button was drawn.
+    update_rect: Rect,
+    /// Highlighted row of the update window.
+    card_selected: usize,
+    /// The version the card has already popped up for.
+    announced: String,
+    focused: bool,
+}
+
+/// What a row of the update window does.
+#[derive(Clone, Copy)]
+enum Choice {
+    /// Install what was found, or check again.
+    Update,
+    Notes,
+    Later,
+}
+
+/// The update window's title and rows. A row without a choice only informs.
+fn update_rows(status: &update::Status) -> (&'static str, Vec<UpdateRow>) {
+    use update::Status;
+    let row = |icon, label, tag: &str, choice| UpdateRow {
+        icon,
+        label,
+        tag: tag.into(),
+        choice,
+    };
+    let current = env!("CARGO_PKG_VERSION");
+    let again = Some(Choice::Update);
+    let rows = match status {
+        Status::Idle | Status::Checking => vec![row(Icon::Reset, "Checking…", current, None)],
+        Status::UpToDate => vec![row(Icon::Reset, "Up to date", current, again)],
+        Status::CheckFailed => vec![row(Icon::Reset, "Couldn't check", "Retry", again)],
+        Status::Available(version) => vec![
+            row(Icon::Update, "Update and restart", version, again),
+            row(Icon::Folder, "What's new", "›", Some(Choice::Notes)),
+            row(Icon::Clock, "Later", "", Some(Choice::Later)),
+        ],
+        Status::Downloading(percent) => vec![row(
+            Icon::Update,
+            "Downloading",
+            &format!("{percent}%"),
+            None,
+        )],
+        Status::Installing => vec![row(Icon::Update, "Installing…", "", None)],
+        Status::Failed(_) => vec![row(Icon::Reset, "Update failed", "Retry", again)],
+    };
+    let title = if status.pending() {
+        "Update available"
+    } else {
+        "Updates"
+    };
+    (title, rows)
+}
+
+struct UpdateRow {
+    icon: Icon,
+    label: &'static str,
+    tag: String,
+    choice: Option<Choice>,
 }
 
 /// What a frame's input asked for, applied after drawing.
@@ -119,6 +189,11 @@ impl eframe::App for App {
         if let Some(tray) = &self.tray {
             tray.sync(&self.engine.settings());
         }
+        let focused = ctx.input(|i| i.viewport().focused) == Some(true);
+        if focused && !self.focused && self.engine.settings().auto_update_check {
+            update::check_if_stale();
+        }
+        self.focused = focused;
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
@@ -130,7 +205,24 @@ impl eframe::App for App {
         let before = self.engine.settings();
         let mut s = before.clone();
         let mut out = Outcome::default();
-        let sections = menu::sections(self.page, &self.query, &s, &self.switches, listening);
+        let status = update::status();
+        // A new release announces itself once, unless already put off.
+        if let update::Status::Available(version) = &status
+            && *version != self.announced
+            && *version != s.dismissed_update
+        {
+            self.announced = version.clone();
+            self.card_open = true;
+            self.card_selected = 0;
+        }
+        let sections = menu::sections(
+            self.page,
+            &self.query,
+            &s,
+            &self.switches,
+            listening,
+            &status,
+        );
         let count: usize = sections.iter().map(|s| s.items.len()).sum();
         self.selected = self.selected.min(count.saturating_sub(1));
         let selected_action = sections
@@ -159,6 +251,9 @@ impl eframe::App for App {
         let footer = Rect::from_min_max(pos2(panel.left(), bottom), panel.max);
         let on_slider = matches!(selected_action, Some(Action::Slide(_)));
         self.footer(ui, footer, on_slider);
+        if self.card_open {
+            self.update_card(ui, pos2(panel.right() - 16.0, top - 6.0), &status, &mut s);
+        }
 
         // Only write when something here changed, so this never overwrites a
         // change that came from the menu bar or the file.
@@ -200,6 +295,25 @@ impl App {
     ) {
         let pressed = |m, k| ui.input_mut(|i| i.consume_key(m, k));
         let plain = |k| pressed(Modifiers::NONE, k);
+        if self.card_open {
+            let status = update::status();
+            let rows = update_rows(&status).1;
+            if plain(Key::ArrowDown) {
+                self.card_selected = (self.card_selected + 1) % rows.len();
+            }
+            if plain(Key::ArrowUp) {
+                self.card_selected = (self.card_selected + rows.len() - 1) % rows.len();
+            }
+            if plain(Key::Enter)
+                && let Some(choice) = rows.get(self.card_selected).and_then(|r| r.choice)
+            {
+                self.choose(choice, &status, s);
+            }
+            if plain(Key::Escape) {
+                self.card_open = false;
+            }
+            return;
+        }
         if count > 0 {
             if plain(Key::ArrowDown) {
                 self.selected = (self.selected + 1) % count;
@@ -280,6 +394,8 @@ impl App {
                 out.preview = true;
             }
             Action::Credits => open_credits(),
+            Action::Update => update::activate(),
+            Action::ReleaseNotes => update::open_release_notes(),
             Action::Login => {
                 if let Err(e) = login::set_enabled(!self.login) {
                     eprintln!("clackski: {e}");
@@ -352,11 +468,12 @@ impl App {
             left = tag.right() + 8.0;
         }
 
-        widgets::badge(ui.painter(), rect.right() - 16.0, y, "⌘ /", muted());
+        let hint = widgets::badge(ui.painter(), rect.right() - 16.0, y, "⌘ /", muted());
+        self.update_button(ui, pos2(hint - 22.0, y));
         if !self.searching {
             return;
         }
-        let right = egui::lerp(left + 24.0..=rect.right() - 90.0, open);
+        let right = egui::lerp(left + 24.0..=rect.right() - 130.0, open);
         let field = Rect::from_min_max(pos2(left, y - 12.0), pos2(right, y + 12.0));
         let response = ui.put(
             field,
@@ -372,6 +489,149 @@ impl App {
         if response.changed() {
             self.selected = 0;
             self.scroll_to_selected = true;
+        }
+    }
+
+    /// Gray while up to date, green once there is something newer.
+    fn update_button(&mut self, ui: &mut Ui, center: egui::Pos2) {
+        let status = update::status();
+        let button = Rect::from_center_size(center, vec2(32.0, 32.0));
+        self.update_rect = button;
+        let response = ui
+            .interact(button, ui.id().with("update-button"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, status.label()));
+        if response.clicked() {
+            self.card_open = !self.card_open;
+            self.card_selected = 0;
+            // Opening it is asking, so look now.
+            if self.card_open && !status.pending() {
+                update::activate();
+            }
+        }
+        // Dressed like the search button across from it.
+        let fill = if response.hovered() {
+            30
+        } else if self.card_open {
+            0
+        } else {
+            16
+        };
+        ui.painter()
+            .rect_filled(button, CornerRadius::same(9), white(fill));
+        let color = match status.pending() {
+            true => GREEN,
+            false if response.hovered() => TEXT,
+            false => muted(),
+        };
+        widgets::icon(ui.painter(), center, Icon::Update, color);
+    }
+
+    fn choose(&mut self, choice: Choice, status: &update::Status, s: &mut Settings) {
+        match choice {
+            Choice::Update => update::activate(),
+            Choice::Notes => update::open_release_notes(),
+            Choice::Later => {
+                if let update::Status::Available(version) = status {
+                    s.dismissed_update = version.clone();
+                }
+                self.card_open = false;
+            }
+        }
+    }
+
+    /// A small palette under the update button. `corner` is its top right.
+    fn update_card(
+        &mut self,
+        ui: &Ui,
+        corner: egui::Pos2,
+        status: &update::Status,
+        s: &mut Settings,
+    ) {
+        const WIDTH: f32 = 300.0;
+        const TITLE: f32 = 34.0;
+        let (title, rows) = update_rows(status);
+        self.card_selected = self.card_selected.min(rows.len() - 1);
+        let downloading = match status {
+            update::Status::Downloading(percent) => Some(f32::from(*percent) / 100.0),
+            _ => None,
+        };
+        let extra = if downloading.is_some() { 14.0 } else { 0.0 };
+        let size = vec2(WIDTH, TITLE + rows.len() as f32 * ROW + extra + 8.0);
+        let area = egui::Area::new(ui.id().with("update-card"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(pos2(corner.x - WIDTH, corner.y))
+            .show(ui.ctx(), |ui| {
+                // Takes the clicks, so rows underneath don't.
+                let (card, _) = ui.allocate_exact_size(size, Sense::click());
+                let painter = ui.painter().clone();
+                widgets::popover(&painter, card, &self.grain);
+                painter.text(
+                    pos2(card.left() + 18.0, card.top() + TITLE / 2.0 + 2.0),
+                    egui::Align2::LEFT_CENTER,
+                    title,
+                    medium(13.5),
+                    white(165),
+                );
+                for (index, row) in rows.iter().enumerate() {
+                    let rect = Rect::from_min_size(
+                        pos2(card.left(), card.top() + TITLE + index as f32 * ROW),
+                        vec2(WIDTH, ROW),
+                    );
+                    if let Some(choice) = row.choice {
+                        let response = ui
+                            .interact(rect, ui.id().with(index), Sense::click())
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        response.widget_info(|| {
+                            WidgetInfo::labeled(WidgetType::Button, true, row.label)
+                        });
+                        if response.hovered() && ui.input(|i| i.pointer.delta() != egui::Vec2::ZERO)
+                        {
+                            self.card_selected = index;
+                        }
+                        if self.card_selected == index {
+                            let highlight = rect.shrink2(vec2(8.0, 1.0));
+                            painter.rect_filled(highlight, CornerRadius::same(9), white(24));
+                        }
+                        if response.clicked() {
+                            self.choose(choice, status, s);
+                        }
+                    }
+                    let y = rect.center().y;
+                    widgets::icon(&painter, pos2(rect.left() + 28.0, y), row.icon, muted());
+                    painter.text(
+                        pos2(rect.left() + 48.0, y),
+                        egui::Align2::LEFT_CENTER,
+                        row.label,
+                        medium(14.5),
+                        TEXT,
+                    );
+                    if !row.tag.is_empty() {
+                        widgets::badge(&painter, rect.right() - 20.0, y, &row.tag, white(170));
+                    }
+                }
+                if let Some(done) = downloading {
+                    // The same track as the sliders.
+                    let track = Rect::from_min_size(
+                        pos2(card.left() + 18.0, card.bottom() - 16.0),
+                        vec2(WIDTH - 36.0, 4.0),
+                    );
+                    painter.rect_filled(track, CornerRadius::same(2), white(30));
+                    let mut filled = track;
+                    filled.set_width(track.width() * done);
+                    painter.rect_filled(filled, CornerRadius::same(2), white(165));
+                }
+            });
+        // A click anywhere else puts it away. The button handles its own.
+        let pressed = ui.input(|i| {
+            i.pointer
+                .any_pressed()
+                .then(|| i.pointer.interact_pos())
+                .flatten()
+        });
+        if pressed.is_some_and(|p| !area.response.rect.contains(p) && !self.update_rect.contains(p))
+        {
+            self.card_open = false;
         }
     }
 
@@ -450,7 +710,8 @@ impl App {
         if response.hovered() && ui.input(|i| i.pointer.delta() != egui::Vec2::ZERO) {
             self.selected = index;
         }
-        let selected = self.selected == index;
+        // The update window has the highlight while it is open.
+        let selected = self.selected == index && !self.card_open;
         if selected && self.scroll_to_selected {
             ui.scroll_to_rect(rect.expand(4.0), None);
         }
@@ -543,7 +804,15 @@ impl App {
                     widgets::badge(&painter, right, y, "Active", ACCENT);
                 }
             }
-            Action::OpenFolder | Action::Credits | Action::Reset | Action::Quit => {}
+            Action::Update => {
+                let version = concat!("v", env!("CARGO_PKG_VERSION"));
+                widgets::badge(&painter, right, y, version, white(150));
+            }
+            Action::ReleaseNotes
+            | Action::OpenFolder
+            | Action::Credits
+            | Action::Reset
+            | Action::Quit => {}
         }
 
         if response.clicked() {

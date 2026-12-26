@@ -10,13 +10,13 @@
 <a href="LICENSE"><img alt="MIT licensed" src="https://img.shields.io/badge/license-MIT-1f2937?style=flat-square"></a>
 <img alt="Signed and notarized" src="https://img.shields.io/badge/macOS-signed%20%26%20notarized-1f2937?style=flat-square">
 <img alt="Written in Rust" src="https://img.shields.io/badge/built%20with-Rust-b7410e?style=flat-square&logo=rust&logoColor=white">
-<img alt="Works offline" src="https://img.shields.io/badge/network-none-2bb5a0?style=flat-square">
+<img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-2bb5a0?style=flat-square">
 </p>
 
 <p align="center">
 Clackski plays a real mechanical switch for every key you press, in any app on your Mac.<br>
 Pick from 23 switches, shape the tone, and keep typing on the keyboard you already have.<br>
-It is free, open source and works entirely offline.
+It is free, open source and works offline.
 </p>
 
 <p align="center">
@@ -131,6 +131,14 @@ Press the Dock icon or choose **Open Clackski** from the keycap in the menu bar.
 
 Drag the panel by its top or bottom strip.
 
+## Updates
+
+Clackski looks for a new release shortly after it starts and every ten minutes.
+When there is one, the arrow at the top of the panel turns green and a small
+card offers it; the menu bar lists it too. Updating downloads the installer, checks that it is signed by the same developer and
+notarized by Apple, replaces the app and reopens it. Nothing installs until you
+choose it.
+
 ## Command line
 
 The app's binary is also a command line tool. A running app picks up changes
@@ -170,7 +178,10 @@ A keyboard app should be clear about what it does with your keys.
 - The listener is **read only**. It cannot change or block what you type.
 - A key press is turned into a sound and discarded. Nothing is **logged, saved
   or sent** anywhere.
-- Clackski has **no network code**: no accounts, analytics or update checks.
+- No accounts or analytics. The only network use is **checking GitHub for a new
+  version**, and downloading it if you choose to. Nothing about you or your
+  typing is sent, though GitHub sees your IP address as with any download. Turn
+  off **App → Check for updates automatically** to stop the checks.
 - macOS hides typing in password fields from apps like this, so those are
   silent.
 

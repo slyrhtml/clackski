@@ -74,6 +74,10 @@ pub struct Settings {
     pub match_loudness: bool,
     /// Control+Option+Command+K mutes and unmutes.
     pub toggle_hotkey: bool,
+    /// Look for new versions on GitHub.
+    pub auto_update_check: bool,
+    /// A version answered with "Later", so it isn't announced again.
+    pub dismissed_update: String,
     /// Recently chosen switches, newest first.
     pub recent: Vec<String>,
 }
@@ -95,6 +99,8 @@ impl Default for Settings {
             stereo_width: 0.3,
             match_loudness: true,
             toggle_hotkey: true,
+            auto_update_check: true,
+            dismissed_update: String::new(),
             recent: Vec::new(),
         }
     }
