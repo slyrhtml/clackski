@@ -3,6 +3,7 @@
 use crate::{
     config::{Settings, Tone},
     sounds::{Feel, SwitchInfo},
+    update::Status,
     widgets::Icon,
 };
 
@@ -35,6 +36,7 @@ pub enum Flag {
     RepeatSounds,
     MatchLoudness,
     Hotkey,
+    AutoUpdate,
 }
 
 impl Flag {
@@ -46,6 +48,7 @@ impl Flag {
             Flag::RepeatSounds => &mut s.repeat_sounds,
             Flag::MatchLoudness => &mut s.match_loudness,
             Flag::Hotkey => &mut s.toggle_hotkey,
+            Flag::AutoUpdate => &mut s.auto_update_check,
         }
     }
 }
@@ -99,6 +102,8 @@ pub enum Action {
     Slide(Level),
     Tone(Tone),
     Login,
+    Update,
+    ReleaseNotes,
     Preview,
     OpenFolder,
     Credits,
@@ -202,6 +207,15 @@ fn key_items() -> Vec<Item> {
     ]
 }
 
+fn update_items(update: &Status) -> Vec<Item> {
+    let mut items = vec![item(Icon::Reset, update.label(), Action::Update)];
+    if let Status::Available(version) = update {
+        let label = format!("What's new in {version}");
+        items.push(item(Icon::Folder, label, Action::ReleaseNotes));
+    }
+    items
+}
+
 fn app_items() -> Vec<Item> {
     vec![
         item(
@@ -210,6 +224,11 @@ fn app_items() -> Vec<Item> {
             Action::Toggle(Flag::Hotkey),
         ),
         item(Icon::Power, "Open at login", Action::Login),
+        item(
+            Icon::Reset,
+            "Check for updates automatically",
+            Action::Toggle(Flag::AutoUpdate),
+        ),
         item(Icon::Folder, "Open settings folder", Action::OpenFolder),
         item(Icon::Reset, "Reset to defaults", Action::Reset),
         item(Icon::Folder, "Sound credits", Action::Credits),
@@ -224,6 +243,7 @@ pub fn sections(
     settings: &Settings,
     switches: &[SwitchInfo],
     listening: bool,
+    update: &Status,
 ) -> Vec<Section> {
     let enabled = || item(Icon::Power, "Sounds", Action::Toggle(Flag::Enabled));
     let preview = || item(Icon::Play, "Play a preview", Action::Preview);
@@ -235,6 +255,7 @@ pub fn sections(
         commands.extend(sound_items());
         commands.extend(key_items());
         commands.extend(app_items());
+        commands.extend(update_items(update));
         all.push(section(Some("Settings"), commands));
         for s in &mut all {
             let title = s.title.clone().unwrap_or_default().to_lowercase();
@@ -298,7 +319,9 @@ mod tests {
     use crate::sounds;
 
     fn labels(page: Page, query: &str) -> Vec<String> {
-        sections(page, query, &Settings::default(), &sounds::list(), true)
+        let update = Status::Idle;
+        let settings = Settings::default();
+        sections(page, query, &settings, &sounds::list(), true, &update)
             .into_iter()
             .flat_map(|s| s.items)
             .map(|i| i.label)

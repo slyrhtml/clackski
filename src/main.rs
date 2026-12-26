@@ -10,6 +10,7 @@ mod login;
 mod menu;
 mod sounds;
 mod tray;
+mod update;
 mod widgets;
 
 use engine::Engine;
