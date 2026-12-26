@@ -17,6 +17,8 @@ use std::{
 };
 
 const MAX_VOICES: usize = 48;
+/// How long without a keystroke before the output stream is stopped.
+const IDLE: Duration = Duration::from_secs(30);
 
 pub struct Voice {
     pub sample: Arc<Sample>,
@@ -119,24 +121,38 @@ impl Audio {
 
 fn run(rx: Receiver<Message>, errors: Sender<Message>) {
     let mut output: Option<(cpal::Stream, SyncSender<Voice>)> = None;
+    let mut paused = false;
     loop {
         if output.is_none() {
             match open(errors.clone()) {
-                Ok(o) => output = Some(o),
+                Ok(o) => {
+                    output = Some(o);
+                    paused = false;
+                }
                 Err(e) => eprintln!("clackski: audio output unavailable: {e}"),
             }
         }
         // With no device, wake up periodically to try again.
-        let wait = if output.is_some() {
-            Duration::from_secs(3600)
-        } else {
-            Duration::from_secs(2)
+        let wait = match &output {
+            None => Duration::from_secs(2),
+            Some(_) if paused => Duration::from_secs(3600),
+            Some(_) => IDLE,
         };
         match rx.recv_timeout(wait) {
             Ok(Message::Play(voice)) => {
-                if let Some((_, voices)) = &output {
+                if let Some((stream, voices)) = &output {
                     // Drop the keystroke rather than queue it up to play late.
+                    // Queued before resuming, so the first callback has it.
                     let _ = voices.try_send(voice);
+                    if paused {
+                        match stream.play() {
+                            Ok(()) => paused = false,
+                            Err(e) => {
+                                eprintln!("clackski: could not resume audio: {e}");
+                                output = None;
+                            }
+                        }
+                    }
                 }
             }
             Ok(Message::Rebuild) => {
@@ -145,7 +161,17 @@ fn run(rx: Receiver<Message>, errors: Sender<Message>) {
                 // Several errors can arrive for one device change.
                 while rx.try_recv().is_ok() {}
             }
-            Err(RecvTimeoutError::Timeout) => {}
+            // A running stream keeps the Mac from sleeping, even when silent.
+            Err(RecvTimeoutError::Timeout) => {
+                if let Some((stream, _)) = &output
+                    && !paused
+                {
+                    match stream.pause() {
+                        Ok(()) => paused = true,
+                        Err(e) => eprintln!("clackski: could not pause audio: {e}"),
+                    }
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => return,
         }
     }
