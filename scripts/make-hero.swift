@@ -67,14 +67,12 @@ func pill(_ middle: CGFloat, _ top: CGFloat, _ tag: String, _ phrase: String) {
     p.draw(at: NSPoint(x: x + tagWidth + 19, y: top + 12))
 }
 
-// The same solid charcoal surrounds the panel in the gallery and both banners.
-func backdrop(_ width: CGFloat, _ height: CGFloat) {
-    rgb(28, 29, 31).setFill()
-    NSBezierPath(rect: NSRect(x: 0, y: 0, width: width, height: height)).fill()
-}
-
+// The header: dark at the top, through the logo's teal, fading to near white.
 try render(1800, 1451, "docs/media/hero.png") { w, h in
-    backdrop(w, h)
+    NSGradient(colorsAndLocations: (rgb(9, 12, 18), 0), (rgb(11, 16, 26), 0.3), (rgb(22, 58, 84), 0.55),
+               (rgb(64, 138, 154), 0.74), (rgb(176, 220, 222), 0.9), (rgb(242, 248, 248), 1))!
+        .draw(in: NSRect(x: 0, y: 0, width: w, height: h), angle: 90)
+
     lockup(w / 2, 46, 46)
     pill(w / 2, 196, "2026", "Real switches, on your Mac")
     let white = rgb(236, 240, 244)
@@ -83,15 +81,27 @@ try render(1800, 1451, "docs/media/hero.png") { w, h in
     centred(attributed("23 real keyboard switches and four tones, in every app, without logging a single key.",
                        29, .regular, rgb(255, 255, 255, 0.86)), w / 2, 522)
 
-    let panelWidth: CGFloat = 780
-    let app = NSRect(x: (w - panelWidth) / 2, y: 594, width: panelWidth,
-                     height: panelWidth * 656 / 640)
-    image("docs/media/app.jpg", app, radius: panelWidth * 16 / 640)
+    // The app, running off the bottom edge into the fade.
+    let app = NSRect(x: (w - 900) / 2, y: 650, width: 900, height: 900 * 656 / 640)
+    NSGraphicsContext.saveGraphicsState()
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.45)
+    shadow.shadowOffset = NSSize(width: 0, height: 24)
+    shadow.shadowBlurRadius = 60
+    shadow.set()
+    rgb(30, 36, 50).setFill()
+    NSBezierPath(roundedRect: app, xRadius: 24, yRadius: 24).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    image("docs/media/app.jpg", app, radius: 24)
+
+    NSGradient(colors: [rgb(242, 248, 248, 0), rgb(242, 248, 248, 1)])!
+        .draw(in: NSRect(x: 0, y: h - 260, width: w, height: 260), angle: 90)
 }
 
 // The "New in 0.1.0" banner.
 try render(1800, 620, "docs/media/release-0.1.png") { w, h in
-    backdrop(w, h)
+    rgb(28, 29, 31).setFill()
+    NSBezierPath(rect: NSRect(x: 0, y: 0, width: w, height: h)).fill()
 
     attributed("Clackski 0.1.0", 34, .semibold, rgb(77, 229, 222)).draw(at: NSPoint(x: 120, y: 150))
     attributed("The first release.", 92, .semibold, .white, kern: -2).draw(at: NSPoint(x: 116, y: 206))
